@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+    display:flex;
+    background:#0f2027;
+    color:white;
+    font-family:Arial;
+}
+
+/* Sidebar */
+#sidebar {
+    width:220px;
+    background:#111;
+    padding:10px;
+}
+
+#sidebar h3 {
+    color:cyan;
+}
+
+.history-item {
+    padding:8px;
+    border-bottom:1px solid #333;
+}
+
+/* Main */
+#main {
+    flex:1;
+    display:flex;
+    flex-direction:column;
+}
+
+/* Chatbox */
+#chatbox {
+    flex:1;
+    overflow-y:scroll;
+    padding:15px;
+}
+
+.user {
+    background:#00c6ff;
+    padding:10px;
+    margin:5px;
+    border-radius:10px;
+    text-align:right;
+}
+
+.bot {
+    background:#444;
+    padding:10px;
+    margin:5px;
+    border-radius:10px;
+}
+
+/* Input */
+#inputArea {
+    display:flex;
+    padding:10px;
+}
+
+input {
+    flex:1;
+    padding:10px;
+    border:none;
+    border-radius:10px;
+}
+
+button {
+    padding:10px;
+    background:cyan;
+    border:none;
+    margin-left:5px;
+}
+
+/* Graph */
+canvas {
+    background:white;
+    height:150px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- Sidebar -->
+<div id="sidebar">
+<h3>💬 History</h3>
+<div id="history"></div>
+</div>
+
+<!-- Main -->
+<div id="main">
+
+<div id="chatbox">
+<div class="bot">
+👋 Welcome to AI Health Assistant<br><br>
+👉 I will analyze your symptoms and show severity graph 📊<br><br>
+Nice to meet you!😊
+</div>
+</div>
+
+<div id="inputArea">
+<input id="msg" placeholder="Type your symptoms...">
+<button onclick="send()">Send</button>
+</div>
+
+<canvas id="chart"></canvas>
+
+</div>
+
+<script>
+let chart;
+
+function send(){
+let msg=document.getElementById("msg").value;
+let chatbox=document.getElementById("chatbox");
+
+// user message
+chatbox.innerHTML+=`<div class="user">${msg}</div>`;
+
+// history
+document.getElementById("history").innerHTML+=`<div class="history-item">${msg}</div>`;
+
+// fetch
+fetch("/chat",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({message:msg})
+})
+.then(r=>r.json())
+.then(d=>{
+chatbox.innerHTML+=`<div class="bot">${d.response}</div>`;
+if(d.score) drawChart(d.score);
+});
+
+chatbox.scrollTop=chatbox.scrollHeight;
+document.getElementById("msg").value="";
+}
+
+function drawChart(score){
+let ctx=document.getElementById("chart");
+
+if(chart) chart.destroy();
+
+let color = score < 30 ? "green" : score < 70 ? "orange" : "red";
+
+chart=new Chart(ctx,{
+type:"bar",
+data:{
+labels:["Severity"],
+datasets:[{
+label:"Health Score",
+data:[score],
+backgroundColor:color
+}]
+}
+});
+}
+</script>
+
+</body>
+</html>

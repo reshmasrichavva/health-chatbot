@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>AI Health Intelligence</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    font-family: Arial;
+    color: white;
+    text-align: center;
+}
+
+/* Chatbox */
+#chatbox {
+    width: 420px;
+    height: 400px;
+    margin: auto;
+    background: #1e1e2f;
+    padding: 10px;
+    overflow-y: scroll;
+    border-radius: 15px;
+    box-shadow: 0px 0px 15px cyan;
+}
+
+/* Messages */
+.user {
+    background: #00c6ff;
+    padding: 10px;
+    margin: 5px;
+    border-radius: 10px;
+    text-align: right;
+}
+
+.bot {
+    background: #444;
+    padding: 10px;
+    margin: 5px;
+    border-radius: 10px;
+    text-align: left;
+}
+
+/* Input */
+input {
+    width: 250px;
+    padding: 10px;
+    border-radius: 10px;
+    border: none;
+}
+
+button {
+    padding: 10px;
+    border-radius: 10px;
+    background: cyan;
+    border: none;
+    cursor: pointer;
+}
+
+/* Graph */
+canvas {
+    background: white;
+    margin-top: 15px;
+    border-radius: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<h2>🧠 AI Health Intelligence System</h2>
+
+<div id="chatbox">
+    <div class="bot">
+        👋 Welcome! I’m your AI Health Assistant.<br>
+        Let’s start — tell me your age.
+    </div>
+</div>
+
+<input id="msg" placeholder="Type here...">
+<button onclick="send()">Send</button>
+
+<h3>📊 Health Analysis Graph</h3>
+<canvas id="chart" width="300" height="150"></canvas>
+
+<script>
+let chart;
+
+function send(){
+let msg=document.getElementById("msg").value;
+let chatbox=document.getElementById("chatbox");
+
+if(!msg) return;
+
+// user message
+chatbox.innerHTML+=`<div class="user">${msg}</div>`;
+
+// fetch backend
+fetch("/chat",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({message:msg})
+})
+.then(r=>r.json())
+.then(d=>{
+let botDiv=document.createElement("div");
+botDiv.className="bot";
+chatbox.appendChild(botDiv);
+
+// typing effect
+let text=d.response;
+let i=0;
+
+function typing(){
+if(i<text.length){
+botDiv.innerHTML+=text.charAt(i);
+i++;
+setTimeout(typing,10);
+}
+}
+typing();
+
+// graph
+if(d.score!==undefined){
+drawChart(d.score);
+}
+
+chatbox.scrollTop=chatbox.scrollHeight;
+});
+
+document.getElementById("msg").value="";
+}
+
+function drawChart(score){
+let ctx=document.getElementById("chart");
+
+if(chart) chart.destroy();
+
+chart=new Chart(ctx,{
+type:"bar",
+data:{
+labels:["Health Score"],
+datasets:[{
+label:"Severity",
+data:[score],
+backgroundColor:"red"
+}]
+},
+options:{
+scales:{y:{min:0,max:100}}
+}
+});
+}
+
+// default graph
+window.onload=function(){
+drawChart(20);
+}
+</script>
+
+</body>
+</html>
